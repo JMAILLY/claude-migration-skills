@@ -212,6 +212,11 @@ from that MR's branch, its MR targets that branch, and its description says
   when strictly needed, 3 lines max. Commits without any `Co-Authored-By`
   trailer.
 - Human deliverables (questions, plan, UAT, MR description) in French.
+- **Contrib before custom.** Before writing custom PHP or JS, search
+  packages.drupal.org for a maintained module with a stable D11 release. Use it
+  when it covers the need. Write custom code only when no module fits, or
+  when testing shows the module fails a CDC, RGAA or RGPD requirement; record
+  the modules checked and why each was rejected (unit plan, `decisions.md`).
 - Never merge a MR yourself. Never create content on preprod or prod: the
   client fills them. The UAT runs locally.
 - **Push and MR are their own explicit question**, never bundled into

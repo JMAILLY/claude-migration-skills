@@ -100,6 +100,10 @@ human can reference items. Then the plan, written in the brief's Plan section, p
   paragraphs when multilingual).
 - **Fichiers concernés** — config, templates, `includes/<entity>.inc`,
   services, CSS, JS, fixtures, tests.
+- **Contrib avant sur-mesure** — for each custom PHP or JS piece, the
+  contrib modules searched (stable D11 release), and whether each was
+  adopted. Reject one only for a concrete reason (missing feature, CDC, RGAA
+  or RGPD gap, D11 bug), tested when it is not obvious from its code.
 - **Accessibilité dès la conception** — semantics, landmarks, heading levels,
   focus order, keyboard handling, ARIA strictly needed.
 - **Contenu de démo** — the fixture cases (long, empty optional fields, min
