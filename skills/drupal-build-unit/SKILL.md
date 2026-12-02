@@ -47,11 +47,11 @@ sed -n '/^## Contract/,$p' .build/units/<dependency>.md     # each dependency, f
 grep -E '^## D-' .build/decisions.md                         # then only the relevant entries
 ```
 
-Then the category reference, and **`/gm:drupal`** whenever the unit has
-backend work (config, fields, PHP, hooks, services): its rules (services and
+Then the category reference, and **`/gm:drupal`** before any code, at Step 4
+at the latest, even for a small config or PHP change: its rules (services and
 dependency injection, thin hooks, cacheability, pure logic with unit tests)
-shape the plan of Step 4, not only the code of Step 6. Nothing else: not the full CDC, not a Figma
-page, not a dependency's code. When the brief names a **source bundle** (a
+shape the plan, not only the code of Step 6. Nothing else: not the full CDC,
+not a whole Figma page, not a dependency's code. When the brief names a **source bundle** (a
 block ported from the source site in `state.md`), read only that bundle's
 files there: its config, template, preprocess and CSS. A Contract that does not answer a question is
 **completed** (in its own file, mentioned in this MR), not bypassed by
@@ -63,17 +63,39 @@ step.
 
 ## 1. CDC scoping
 
-List the REQs of the unit with their condensed text. A doubt about one opens
-**only** the CDC page cited in its `Source`. The CDC wins over everything.
+List the REQs of the unit with their condensed text, then open **the CDC
+sections cited in their `Source`**, text **and images**: a condensed REQ
+loses the layout and the behaviour a capture shows (an open drop-down, a
+floating panel, a mobile variant). For an MHTML export, re-extract it
+(`python3 -I ../drupal-build-intake/scripts/mht2txt.py <cdc> <scratchpad>/cdc`)
+and read the `[image: …]` files of those sections only. Write in the brief
+what each image shows that the text does not say. The CDC wins over
+everything.
+
+**Re-read before each step.** Steps 4, 6 and 7 start by re-opening that
+extract (text and images) and the instance list of Step 2, and noting any
+difference with what is about to be planned, built or checked.
 
 ## 2. Figma confrontation
 
-Load **`figma:figma-design-to-code`**. For each row of the brief's Figma
-nodes table: `get_design_context` and `get_screenshot` **on that node id
-only**, per breakpoint and per state (hover, focus, open, empty, error, long
-content). Check the behaviour too (what opens, what moves, what happens with
-no item), not just the rendering. Map every value to a foundations token;
-note the ones that have none.
+Load **`figma:figma-design-to-code`**.
+
+1. **Every instance of the block**, not only the brief's nodes: search the
+   phase 0 inventories (`.build/figma/<page>.md`) for the block's text labels
+   and component name, on every page and breakpoint. Add each instance found
+   to the brief's Figma nodes table; ask when two instances disagree.
+2. For each row: `get_design_context` and `get_screenshot` **on that node id
+   only**, per breakpoint and per state (hover, focus, open, empty, error,
+   long content). Check the behaviour too (what opens, what moves, what
+   happens with no item), not just the rendering. Save each design context
+   whose values you use to `.build/figma/raw/<node-id>.txt`.
+3. Map every value to a foundations token; note the ones that have none.
+   Fallback values in the generated code are not values: only variables and
+   decisions are.
+4. **Default styles come from the charter**, never from one screen instance:
+   for the default text of a block or editor style, read the Figma text
+   style it uses (style name, from the style guide or the variables), record
+   that name in the brief, and verify against it in Step 7.
 
 ## 3. Gaps
 
@@ -109,8 +131,11 @@ human can reference items. Then the plan, written in the brief's Plan section, p
 - **Contenu de démo** — the fixture cases (long, empty optional fields, min
   and max items, special characters, translation).
 - **Stratégie de test** — for each acceptance criterion, the level that
-  verifies it: PHPUnit unit or kernel, E2E, axe, visual, or manual UAT
-  (`testing.md`).
+  verifies it: PHPUnit unit (dependencies mocked, config rules asserted on
+  the `config/sync` YAML; no Kernel test), E2E, axe, visual, or manual UAT
+  (`testing.md`). When a decision defers the tests, list the ones this unit
+  should ship in `.build/tests-backlog.md` (one block per unit), so they are
+  not lost.
 
 Wait for validation, then record the date in the Plan. **Auto mode**
 (`mode: auto` in `state.md`): write the plan, show it, do not wait. **Step
@@ -141,10 +166,18 @@ unit's commit. Revert it and tell the human.
 **`/gm:drupal`** (loaded since the plan) for the backend, and follow the
 starter:
 
+- the starter's `gm_*` modules are used, **never modified**: project code
+  goes to `<project>_site` (services `<project>_site.*`);
+- hooks are `#[Hook]` classes in `src/Hook` (preprocess included), nothing
+  new in `.module`;
 - the `Gm*` entity classes and `entityField()` for field access;
 - `gm_router` slugs instead of any hard-coded id or path;
 - the `gm_site` services (routes, settings, SEO) rather than new globals;
 - theme hooks in `includes/<entity>.inc`, not in the `.theme` file;
+- every method gets a docblock with one `@param` per parameter, `@return`
+  unless `void`, `@throws` when an exception can escape; constructors too,
+  promoted properties included. Only `{@inheritdoc}` and
+  `Implements hook_…()` skip the tags. phpcs Drupal does not enforce it;
 - config in `config/sync` through `make cex`, nothing edited by hand there
   except to remove noise the unit did not intend.
 
@@ -160,7 +193,7 @@ CSS, `Gm*` and `entityField()`, `includes/*.inc`, this project's machine
 names from the brief. Keep what the CDC asks, drop the rest; the MR says what
 was ported and what changed.
 
-Add the unit's fixture `fixtures/<id>.yml` to `gm_demo` (and its assets),
+Add the unit's fixture `fixtures/<id>.yml` to `<project>_demo` (and its assets),
 then `make demo unit=<id>`. Add the unit's tests (`tests/e2e/<id>.spec.ts`,
 PHPUnit when logic was added) and its screenshot manifest
 (`tests/screenshots/units/<id>.ts`).
@@ -193,6 +226,16 @@ make cim && make demo && make test-all      # every delivered unit, not only thi
   body.
 - No arbitrary Tailwind value where a token exists (check in
   `design-tokens.md`).
+- **Docblocks** of the diff complete (Step 6 rule), checked by hand:
+  `git diff origin/develop...HEAD -- '*.php' '*.inc' '*.theme'`.
+- **Cache metadata**: on a demo page, the response's `X-Drupal-Cache-Tags`
+  (dev headers) carries the tags of the config and entities the unit renders
+  (`config:<name>`, `taxonomy_term:<id>`…), and nothing is set on
+  `$variables['page']` from a preprocess.
+- **Default styles** match the charter text style recorded in the brief
+  (family, size, weight, line height), not only the unit's own Contract.
+- **No internal id** in the diff (`grep -nE '\b(REQ|D|G|P|T)-[0-9]+'`):
+  code, comments, test names, fixtures, commit messages.
 - **Visual comparison with Figma in Chrome** (`screenshots.md`): every
   breakpoint, every state (hover, focus, disabled, error, open), on the demo
   pages. Fix spacing, typography and colour gaps.
@@ -219,7 +262,11 @@ to Step 9 only with a clean verdict from both.
 1. **Captures**: `make screenshots unit=<id>`, then upload them
    (`screenshots.md`).
 2. **UAT** in French, **local only** — the preprod is filled by the client,
-   no content is created there and the UAT never points to it:
+   no content is created there and the UAT never points to it. One check
+   per line, each with its **absolute local URL**: every demo page in every
+   language, and the back-office pages to test (add, edit, translate forms,
+   media library, terms). Give the same list in the end-of-unit summary,
+   before the push question:
 
    ```markdown
    ## Recette (en local)
@@ -227,9 +274,10 @@ to Step 9 only with a clean verdict from both.
    Préalables : `git switch build/<id>`, `make cim`, `make demo`, `make npm-build`.
    Connexion : `make uli` (admin) ou `make drush c='user:login --name=demo-editor'`.
 
-   - [ ] REQ-006 — https://<projet>.dev.localhost/demo/paragraph-faq : cliquer une question → elle s'ouvre, l'autre se ferme.
-   - [ ] REQ-006 — au clavier : Tab jusqu'à une question, Entrée → même comportement, focus visible.
-   - [ ] Back-office (demo-editor) : /node/add/page → ajouter un bloc FAQ avec 2 questions → enregistré, rendu identique.
+   - [ ] CDC §4.6 — https://<projet>.dev.localhost/fr/demo/paragraph-faq : cliquer une question → elle s'ouvre, l'autre se ferme.
+   - [ ] CDC §4.6 — https://<projet>.dev.localhost/en/demo/paragraph-faq : même comportement sur la traduction.
+   - [ ] CDC §4.6 — au clavier : Tab jusqu'à une question, Entrée → même comportement, focus visible.
+   - [ ] Back-office (demo-editor) : https://<projet>.dev.localhost/fr/node/add/page → ajouter un bloc FAQ avec 2 questions → enregistré, rendu identique.
    ```
 
 3. **Ask before pushing**, as its own question, never inside another
@@ -237,8 +285,9 @@ to Step 9 only with a clean verdict from both.
    request » in `state.md` and stop there.
    **`/gm:merge-request`**: Draft MR to `develop` (or to the parent branch
    when stacked). No ticket and **no chronogram reminder**: it is a build
-   project. Description, in French: summary, REQs covered, gaps and
-   decisions, UAT, captures, results of phpcs, phpstan, `make test-all`,
+   project. Description, in French: summary, CDC sections covered, gaps
+   and decisions explained in plain words (no `REQ-`, `D-`, `G-` id: grep
+   the text before posting), UAT, captures, results of phpcs, phpstan, `make test-all`,
    `drupal-rgaa` and the review; for an integration or a config under
    `config_ignore`, a « Prérequis de mise en production » section (accounts,
    keys, env variables, per environment and per site — done by the team,
@@ -261,4 +310,5 @@ Then end as the `drupal-build` orchestrator says: one line, `/clear`,
 - [ ] Compared with Figma at every breakpoint and state.
 - [ ] `drupal-rgaa` and the review clean.
 - [ ] Draft MR open with captures and UAT; never merged by us.
+- [ ] Docblocks complete; no internal id outside `.build/`.
 - [ ] Contract complete; `state.md` updated.
