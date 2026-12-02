@@ -15,6 +15,40 @@ What each bump means for a **skill pack**:
 
 ## [Unreleased]
 
+## [2.4.0] — 2026-12-02
+
+Field feedback from the unit loop (media, paragraph blocks, review threads).
+
+### Added
+
+- `drupal-build-unit`: Step 1 reads the cited CDC sections with their images
+  (MHTML re-extracted) and Steps 4, 6 and 7 re-read them first; Step 2
+  confronts every Figma instance of the block found in the phase 0
+  inventories, saves the design contexts it takes values from, and takes
+  default styles from the charter text style.
+- `drupal-build-unit`: self-checks for complete docblocks, the response's
+  `X-Drupal-Cache-Tags`, the charter style and internal ids in the diff; UAT
+  lines with absolute local URLs (every language, back office); a
+  `tests-backlog.md` when a decision defers tests.
+- `drupal-build`: contrib before custom (unit plan lists the modules checked);
+  internal ids (`REQ-`, `D-`, `G-`, `P-`, `T-`) never leave `.build/`;
+  `#[Hook]` classes instead of `.module`; glab discussion resolve and
+  `rebase --update-refs` pitfalls.
+
+### Changed
+
+- Project code goes to `<project>_site` and the demo module is
+  `<project>_demo`: the starter's `gm_*` modules stay as shipped.
+- PHPUnit is unit only (services mocked, config rules asserted on the
+  `config/sync` YAML), with coverage on merge requests (CI job with pcov and
+  Cobertura, `make test-coverage`); the demo generator test is a unit test.
+- `/gm:drupal` loaded before any code of a unit, not only for backend work.
+
+### Removed
+
+- `/gm:archi-c4` milestones (orchestrator routing, `state.md` section,
+  build memory).
+
 ## [2.3.0] — 2026-11-06
 
 Field feedback from a first full run (intake, foundations, first unit).
