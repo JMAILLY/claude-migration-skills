@@ -30,7 +30,7 @@ shows where the build stands, and routes.
 | Phase | Owner | Output |
 |---|---|---|
 | 0 — Intake | **`drupal-build-intake`** | `.build/` (requirements, decisions, one brief per unit), the validated build plan. No code. |
-| 1 — Foundations | **`drupal-build-foundations`** | `build/foundations`: Tailwind tokens, base Twig components, `/styleguide`, `gm_demo`, test tooling. |
+| 1 — Foundations | **`drupal-build-foundations`** | `build/foundations`: Tailwind tokens, base Twig components, `/styleguide`, `<project>_demo`, test tooling. |
 | 2 — Units | **`drupal-build-unit`** | `build/<category>-<slug>`: header, footer, recurring element (palette included), media type or shared editing feature, paragraph block, taxonomy, content type, third-party integration. |
 | Every unit | **`drupal-rgaa`** | Accessibility verdict on the real rendering, before the review. |
 
@@ -74,13 +74,15 @@ site may serve as a **source** of blocks to port (recorded by the intake as
 names, then adapted to the starter's conventions, never copied as is.
 
 Checked once in Step 0; when one is missing, say so and use the plain Drupal
-equivalent instead of inventing the starter's API.
+equivalent instead of inventing the starter's API. The starter's `gm_*`
+modules are **used, never modified**: project code goes to a
+`<project>_site` module, the demo to `<project>_demo`.
 
 | Expected | Check | Without it |
 |---|---|---|
 | `gm_utils` (`Gm*` entity classes, `entityField()`) | `ls web/modules/custom/gm_utils` | core entity API |
 | `gm_router` (slug → entity) | `ls web/modules/custom/gm_router` | a config-stored mapping, never a hard-coded id |
-| `gm_site` services (routes, settings, SEO) | `ls web/modules/custom/gm_site/src` | a site module of the project |
+| `gm_site` services (routes, settings, SEO) | `ls web/modules/custom/gm_site/src` | the same services in `<project>_site` |
 | Theme hooks split in `includes/<entity>.inc` | `ls web/themes/custom/*/includes` | the `.theme` file |
 | Tailwind 4, CSS-first `@theme` | `grep tailwindcss package.json` | stop: the foundations reference assumes v4 |
 | Config split `dev` enabled when `APP_ENV=local` | `grep -n -B2 -A2 'config_split' web/sites/default/settings*.php` (print the condition, not just the match) | stop and ask: the demo module's first lock depends on it |
@@ -129,9 +131,8 @@ Write the recomputed statuses and MR numbers back to `state.md`, then route:
 | A unit is `in-progress` with uncommitted changes or unpushed commits | that unit was interrupted: resume it with its sub-skill |
 | `foundations` is not `review` or `merged` | invoke **`drupal-build-foundations`** |
 | A stacked unit whose parent MR was merged | rebase it on `develop` (`git rebase --onto origin/develop <parent-branch>`), retarget its MR unless GitLab already did it (it does when the parent's source branch is deleted on merge: check the target first), drop the « Dépend de » line, re-run `make test-all` |
-| A milestone just closed (foundations merged, or the last unit of a category merged) and its `/gm:archi-c4` line in `state.md` is unchecked | propose `/gm:archi-c4` as this conversation's work (documentation only, never read during a unit) |
 | Units are `ready` | show progress, offer the choice (below) |
-| Every unit `merged` | the build is done: final `/gm:archi-c4`, summary, delete nothing |
+| Every unit `merged` | the build is done: summary, delete nothing |
 
 ### Progress and choice
 
@@ -183,13 +184,19 @@ may stack only when a dependency is in an **unmerged** MR; it then branches
 from that MR's branch, its MR targets that branch, and its description says
 « Dépend de !X, à fusionner après ». Step 0 rebases it once the parent lands.
 
+`git rebase --update-refs` moves **every** local branch pointing into the
+rebased range, `backup/*` branches included: list them first
+(`git branch --contains <base>`) and reset the backups afterwards.
+
 ## Context rules (summary — details in `references/build-memory.md`)
 
 - `.build/` is local (`.git/info/exclude` from phase 0, `.gitignore` in the
   foundations MR): no conflict between branches.
 - The full CDC and the Figma style guide are read **once**, in phase 0 (the
   style guide once more, by node id, in phase 1). After that: extracts only.
-- Figma is queried **by node id** from the unit brief, never by whole page.
+- Figma is queried **by node id**, never by whole page: the brief's nodes,
+  plus every other instance of the block found in the phase 0 inventories
+  (`figma/<page>.md`, by text label or component name).
 - A unit reads its dependencies' **Contract** sections, never their code. The
   one exception is the source site: only the files of the bundle its brief
   names.
@@ -201,8 +208,6 @@ from that MR's branch, its MR targets that branch, and its description says
   (`../drupal-build-foundations/references/design-tokens.md`).
 - The project `CLAUDE.md` gets stable conventions only, plus one line pointing
   to `.build/state.md`. Never progress.
-- `/gm:archi-c4` is documentation, regenerated at milestones, never read
-  during a unit.
 
 ## Cross-cutting rules
 
@@ -212,6 +217,17 @@ from that MR's branch, its MR targets that branch, and its description says
   when strictly needed, 3 lines max. Commits without any `Co-Authored-By`
   trailer.
 - Human deliverables (questions, plan, UAT, MR description) in French.
+- **Internal ids stay in `.build/`.** `REQ-`, `D-`, `G-`, `P-`, `T-` never
+  appear in code, comments, test names, fixtures, commit messages or anything
+  posted to GitLab (MR, review notes, threads): the team has no `.build/`.
+  Cite the CDC section (Source column of `requirements.md`) and explain a
+  decision in plain words. Before each commit and each GitLab post:
+  `git diff --cached | grep -nE '\b(REQ|D|G|P|T)-[0-9]+'` and the same on
+  the MR text, then rewrite.
+- **Project code**: `<project>_site` (and `<project>_demo`), never the
+  starter's `gm_*` modules. Hooks are `#[Hook]` classes in `src/Hook`
+  (preprocess included), nothing new in `.module`; only `.install` and
+  `.post_update.php` stay procedural.
 - **Contrib before custom.** Before writing custom PHP or JS, search
   packages.drupal.org for a maintained module with a stable D11 release. Use it
   when it covers the need. Write custom code only when no module fits, or
@@ -225,6 +241,9 @@ from that MR's branch, its MR targets that branch, and its description says
   record « MR on request » for the unit in `state.md` (status `pushed`).
 - `glab api` cannot send multipart: upload screenshots to a MR with `curl`
   and the token from `glab config get token --host <host>`.
+- Resolving a MR discussion: `resolved=true` goes in the query string
+  (`glab api -X PUT '…/discussions/<id>?resolved=true'`); sent as a field
+  (`-f`) it answers 404.
 - No chronogram, no tracker ticket: this is a build project.
 - Before delivering any unit, `make cim` then `make test-all`: the unit must
   not break the units already merged (visual regression of every demo page

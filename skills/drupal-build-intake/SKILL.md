@@ -346,7 +346,7 @@ plan error. Iterate with the human until the plan is validated.
 
 - `state.md` — the header (CDC, Figma URL and file key, style guide node,
   breakpoints, languages, sites, palette, source site, `gitlab:` from
-  `glab repo view`), the milestones, one row per unit,
+  `glab repo view`), the pending questions, one row per unit,
   `plan: validated YYYY-MM-DD`.
 - `requirements.md` — the `Unit` column filled for every row.
 - `decisions.md` — the answers of Step 4 and the project-wide arbitrations.

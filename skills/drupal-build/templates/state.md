@@ -19,17 +19,6 @@ gitlab: <namespace/project>
 
 - P-1 <question> → blocks <unit>, <unit> (or: non bloquant, D-xxx)
 
-## Milestones (/gm:archi-c4)
-
-- [ ] foundations
-- [ ] header + footer
-- [ ] recurring
-- [ ] media
-- [ ] taxonomy
-- [ ] paragraph
-- [ ] content
-- [ ] integration
-
 ## Units
 
 | id | category | depends | status | branch | MR | mode |

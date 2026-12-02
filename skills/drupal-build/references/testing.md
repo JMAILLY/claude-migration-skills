@@ -14,15 +14,19 @@
 
 | Level | Tool | Tests | Write it |
 |---|---|---|---|
-| Unit | PHPUnit `UnitTestCase` | Pure PHP logic: `gm_site` / `gm_utils` services, computations, formatting. | As soon as a unit adds non-trivial PHP logic |
-| Kernel | PHPUnit `KernelTestBase` | Drupal wiring: services, hooks, preprocess with logic, access rules, the `gm_demo` commands (idempotent generate, exact purge). | As soon as a unit adds a hook, a service or an access rule |
+| Unit | PHPUnit `UnitTestCase` | The project's PHP (`<project>_site`, `<project>_demo`, theme includes): services with their dependencies mocked, hook classes and preprocess called directly, computations, the demo generator (idempotent generate, exact purge). Config rules the CDC imposes (translatability, allowed extensions, permissions, allowed paragraph types) asserted on the `config/sync` YAML. | As soon as a unit adds PHP logic or a config rule |
 | E2E | Playwright | Per demo page and breakpoint: status 200, no console error, key elements present, interactions (mobile menu, accordion, carousel, form), keyboard navigation. | Always, at least one test per unit |
 | Automatic a11y | `@axe-core/playwright` | Automatically detectable WCAG rules on every demo page. Complements `drupal-rgaa`, never replaces it. | Always |
 | Visual regression | Playwright `toHaveScreenshot` | Reference captures per demo page, per breakpoint, and of `/styleguide`. Protects the delivered units. | Spec always; references only once the PO/client accepted the unit (below) |
 | Manual UAT | MR description | Mockup fidelity, back-office editing, UX feel. | Always |
 
-**No test for pure config** (a field exists, a paragraph type exists):
-`make cim` and the E2E tests already cover it.
+**Unit tests only**: no Kernel or Functional test. They are slow and mostly
+test Drupal itself. Logic that would need one moves into a service whose
+dependencies can be mocked.
+
+**No test for the mere existence of config** (a field exists, a paragraph
+type exists): `make cim` and the E2E tests already cover it. A rule on that
+config is tested on the YAML.
 
 The plan of each unit maps **every acceptance criterion to the level that
 verifies it** (unit Step 4).
@@ -34,16 +38,8 @@ test target. All of it is created once, in `build/foundations`.
 
 ### PHPUnit
 
-Test database: SQLite when the php container has `pdo_sqlite` with SQLite ≥
-3.45 (Drupal 11's minimum), else a dedicated MariaDB database.
-
-```bash
-make shell
-php -r 'echo (new PDO("sqlite::memory:"))->query("select sqlite_version()")->fetchColumn(), PHP_EOL;'
-exit
-```
-
-`phpunit.xml` at the root:
+No test database: the suite is unit only. `phpunit.xml` at the root, with the
+`<source>` the coverage measures:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -57,9 +53,6 @@ exit
   <php>
     <ini name="error_reporting" value="32767"/>
     <ini name="memory_limit" value="-1"/>
-    <env name="SIMPLETEST_BASE_URL" value="http://apache"/>
-    <env name="SIMPLETEST_DB" value="sqlite://localhost//tmp/drupal-test.sqlite"/>
-    <env name="BROWSERTEST_OUTPUT_DIRECTORY" value="/tmp"/>
     <env name="SYMFONY_DEPRECATIONS_HELPER" value="disabled"/>
   </php>
   <testsuites>
@@ -67,20 +60,34 @@ exit
       <directory>web/modules/custom/*/tests/src/Unit</directory>
       <directory>web/themes/custom/*/tests/src/Unit</directory>
     </testsuite>
-    <testsuite name="kernel">
-      <directory>web/modules/custom/*/tests/src/Kernel</directory>
-      <directory>web/themes/custom/*/tests/src/Kernel</directory>
-    </testsuite>
   </testsuites>
+  <source>
+    <include>
+      <directory>web/modules/custom/*/src</directory>
+      <directory suffix=".module">web/modules/custom/*</directory>
+      <directory suffix=".inc">web/themes/custom/*/includes</directory>
+      <directory suffix=".theme">web/themes/custom/*</directory>
+    </include>
+  </source>
 </phpunit>
 ```
 
-With MariaDB instead: `mysql://drupal:drupal@db/drupal_test`, the database
-created once with the root account of the `db` service (add a
-`make test-db` target if the team needs it again).
+Config rules read the exported YAML through a test trait of the project
+module (`tests/src/Traits/ConfigSyncTrait.php`):
 
-Exclude `phpunit.xml` and `tests/` from the deploy upload
-(`references/demo-content.md`, lock 2).
+```php
+protected function syncConfig(string $name): array {
+  $file = dirname($this->root) . "/config/sync/$name.yml";
+  $this->assertFileExists($file);
+  return Yaml::decode((string) file_get_contents($file));
+}
+```
+
+`Drupal\Component\Serialization\Yaml`, not the `Core` one (unknown to
+phpstan without a container).
+
+Exclude `phpunit.xml`, `tests/` and `qa-reports/` from the deploy upload
+(`references/demo-content.md`, lock 2); `qa-reports/` goes to `.gitignore`.
 
 ### Playwright service
 
@@ -161,8 +168,11 @@ E2E runs on Chromium only; other browsers are part of the manual UAT.
 ```make
 DC_E2E = $(DC) --profile e2e run --rm playwright
 
-test: ## Lance PHPUnit, unit + kernel, sans Xdebug (usage: make test [c='--testsuite unit'])
+test: ## Lance les tests unitaires PHPUnit, sans Xdebug (usage: make test [c='--filter FooterTest'])
 	$(DC) exec -e XDEBUG_MODE=off --user www-data $(PHP) vendor/bin/phpunit -c phpunit.xml $(c)
+
+test-coverage: ## Tests unitaires avec couverture (texte + rapport HTML dans qa-reports/coverage)
+	$(DC) exec -e XDEBUG_MODE=coverage --user www-data $(PHP) vendor/bin/phpunit -c phpunit.xml --coverage-text --coverage-html qa-reports/coverage $(c)
 
 test-e2e: ## Lance Playwright : E2E, axe, régression visuelle (usage: make test-e2e [c='tests/e2e/header.spec.ts'])
 	$(DC_E2E) npx playwright test $(c)
@@ -182,36 +192,57 @@ screenshots: ## Captures de MR d'une unité dans .build/screenshots/ (usage: mak
 Add the names to `.PHONY`. E2E tests use the demo data set: `make demo`
 runs before `make test-e2e` on a fresh database.
 
-`XDEBUG_MODE=off` is required, not a speed-up: in `develop` mode Xdebug keeps
-the frames of caught exceptions alive, a database transaction outlives its
-kernel test, and PHPUnit dies at shutdown (« StatementPrefetchIterator …
-null given »).
+`XDEBUG_MODE=off` because the starter runs Xdebug in `develop,debug` mode,
+which slows the suite and stops on breakpoints; `test-coverage` switches it
+to `coverage`.
 
 ### CI
 
-First read `.gitlab-ci.yml`: when the pipeline only runs on release or
-production branches (no MR, no integration-branch pipeline), a PHPUnit job
-would never run where it matters. Record that in `decisions.md` and skip the
-job; the local `make test-all` before each delivery is the gate.
-
-Otherwise PHPUnit (unit + kernel) joins the pipeline; E2E, axe, visual
-regression and captures stay **local** (record it in `decisions.md`). Follow the existing
-pipeline's style (`only:` or `rules:`) and image; the job needs the dev
-dependencies:
+PHPUnit joins the pipeline with **coverage shown on the merge requests**; E2E,
+axe, visual regression and captures stay **local** (record it in
+`decisions.md`). The job carries its own `rules:`, so it runs on merge
+requests even when the rest of the pipeline only runs on delivery branches.
+Use the team's PHP test image (PHP CLI, composer, pcov, no Xdebug) when it
+has one; ask for its name rather than guessing. Do not touch the deploy
+jobs' `--no-dev` installs.
 
 ```yaml
 phpunit:
   stage: test
-  script:
-    - composer install --no-progress --no-interaction --prefer-dist
-    - vendor/bin/phpunit -c phpunit.xml
+  image: <php test image with pcov>
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_OPEN_MERGE_REQUESTS || $CI_COMMIT_BRANCH =~ /^(develop|release|master)$/
+      variables:
+        PHPUNIT_COVERAGE: "1"
+    - if: $CI_COMMIT_BRANCH
+  interruptible: true
+  needs: []
+  script:
+    - composer install --optimize-autoloader --no-interaction --no-progress --no-scripts
+    - cp .env.example .env
+    - mkdir -p qa-reports
+    - |
+      COVERAGE_OPTIONS=""
+      if [ -n "$PHPUNIT_COVERAGE" ]; then
+        COVERAGE_OPTIONS="--coverage-text --coverage-cobertura qa-reports/cobertura.xml"
+      fi
+      php -d pcov.directory="$CI_PROJECT_DIR/web" -d pcov.enabled="${PHPUNIT_COVERAGE:-0}" \
+        vendor/bin/phpunit -c phpunit.xml --colors=never --log-junit qa-reports/phpunit-junit.xml $COVERAGE_OPTIONS
+  coverage: '/^\s*Lines:\s*(\d+\.\d+)%/'
+  artifacts:
+    when: always
+    paths: [qa-reports/]
+    reports:
+      junit: qa-reports/phpunit-junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: qa-reports/cobertura.xml
+    expire_in: 1 week
 ```
 
-Check that the CI image has `pdo_sqlite` (same command as above). Do not touch
-the deploy jobs' `--no-dev` installs.
+`cp .env.example .env` only when the settings load a `.env` file; the tests
+need no secret. Coverage runs where GitLab reads it (merge requests and the
+long-lived branches): pcov costs about 20 %.
 
 ### Third-party hosts
 
@@ -377,6 +408,7 @@ for (const path of PAGES) {
 | taxonomy | Term page if the CDC has one (200, title, listing); filter by term on the listings that use it. |
 | content-type | Full page, teaser and card displays on their demo pages; the Views listing (pagination, sort, exposed filters by keyboard); pathauto alias matches the pattern; metatags present (`title`, `description`, `og:*`, `hreflang` when multilingual). |
 
-Kernel templates: one test class per service or hook that carries logic,
-named after it (`NewsListBuilderTest`), with the smallest module list in
-`$modules` that boots it.
+Unit templates: one test class per service, hook class or config area,
+named after it (`NewsTeasersTest`, `MediaConfigTest`). Dependencies through
+`$this->createMock()`; a container (`\Drupal::setContainer()`) only when the
+code under test calls `\Drupal`, and then the next refactor injects it.

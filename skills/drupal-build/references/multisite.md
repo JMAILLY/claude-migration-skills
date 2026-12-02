@@ -9,7 +9,7 @@ database, its own content, and its own values for the config listed in
 
 ```markdown
 sites: site_a (driver, site-a.dev.localhost) · site_b (site-b.dev.localhost)
-per-site config: gm_site.settings, system.site, <the gm_* settings> (config_ignore, D-006)
+per-site config: system.site, <the project's settings> (config_ignore, D-006)
 palette: per site — taxonomy `palette`, defaults from Figma (D-007)
 ```
 
@@ -25,7 +25,7 @@ the others are verified, not rebuilt.
 - One `config/sync` for all sites. What must differ per site goes to
   `config_ignore` (config entries, wildcards allowed), decided in the intake.
   Content (terms, nodes, menus links) differs by nature: it is not config.
-- The config splits (`dev`, `preprod`, `prod`) stay shared: `gm_demo` is
+- The config splits (`dev`, `preprod`, `prod`) stay shared: `<project>_demo` is
   enabled locally on every site.
 - The Makefile follows the `lando-to-docker` convention: `SITE ?= <driver>`,
   `DRUSH = … vendor/bin/drush --uri=$(SITE)`, `SITES = site_a site_b`, and an

@@ -22,12 +22,13 @@ written here. The templates are in `../templates/` (relative to this file).
 
 | File | Content | Loaded |
 |---|---|---|
-| `state.md` | Compact index, **100 lines max**: inputs (CDC, Figma URL and file key, breakpoints, languages, sites, palette, source site), milestones, one line per unit. | Every session, in full |
+| `state.md` | Compact index, **100 lines max**: inputs (CDC, Figma URL and file key, breakpoints, languages, sites, palette, source site), pending questions, one line per unit. | Every session, in full |
 | `requirements.md` | `REQ-xxx` matrix: condensed text, CDC location, unit. | Only the current unit's rows |
 | `units/<id>.md` | Unit brief: REQs, Figma node ids per breakpoint and state, gaps and decisions, validated plan, **Contract**. | The current unit in full; **only the Contract** of its dependencies |
 | `decisions.md` | Project-wide decisions, short ADR (3–5 lines each). | Titles first, then only the relevant entries |
 | `figma/<page>.md` | Page inventory from `figma-inventory.py`: tree with node ids, screens by width, component instances. | Phase 0; later only to find a node id missing from a brief |
-| `figma/raw/` | Raw `get_metadata` dumps. | Never read by the model, only by the script |
+| `figma/raw/` | Raw `get_metadata` dumps; the `get_design_context` outputs a unit took values from (`<node-id>.txt`). | Dumps: never read by the model, only by the script. Design contexts: to re-check a value |
+| `tests-backlog.md` | Only when a decision defers tests: the tests each unit should have shipped, one block per unit. | When the tests resume |
 | `screenshots/` | Local captures (`make screenshots`). | Never read by the model |
 
 ## Loading commands
@@ -59,8 +60,6 @@ Never `cat` the whole `requirements.md` or `decisions.md` during a unit.
 - `depends` lists unit ids, comma-separated; `-` for none (only `foundations`).
 - `mode` is `review` (default: the plan is validated before coding), `auto`
   (no plan pause) or `step` (a pause before every step of the sub-skill).
-- The milestones list carries one checkbox per `/gm:archi-c4` regeneration:
-  after foundations, then after each category.
 - Over 100 lines means something that belongs elsewhere landed here: move it
   to a unit brief or to `decisions.md`.
 
@@ -123,7 +122,5 @@ fate of the starter's existing bundles.
 
 ## Things that are not build memory
 
-- `/gm:archi-c4` describes the architecture. Regenerate it at milestones,
-  never read it during a unit.
 - Commit messages and MR descriptions are the delivery record; `state.md`
   only keeps the MR number.

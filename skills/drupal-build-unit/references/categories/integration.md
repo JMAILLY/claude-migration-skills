@@ -41,7 +41,7 @@ unit when the service needs consent; built before the unit that needs it.
 
 ## Tests
 
-- Kernel test for any custom service (request built correctly, error
+- Unit test for any custom service (request built correctly, error
   handling), with the HTTP client mocked. Never a real call in a test.
 - E2E: external hosts are **blocked or stubbed** in Playwright (see
   `testing.md`), and the test checks the integration's local side: the

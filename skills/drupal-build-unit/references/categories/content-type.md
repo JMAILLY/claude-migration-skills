@@ -37,7 +37,7 @@ they are separate units.
   the site map read them. Their default keeps a normal page normal.
 - **Generated parts** (table of contents from the `h2` of the body, related
   content excluding the current node, reading time): logic in a service,
-  cached with the node's tags, Kernel-tested.
+  cached with the node's tags, unit-tested with its dependencies mocked.
 
 ## Control points
 

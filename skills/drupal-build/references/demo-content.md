@@ -1,8 +1,12 @@
-# Demo content — the `gm_demo` module
+# Demo content — the `<project>_demo` module
 
-Demo content lives in a custom module, `gm_demo`, that exists **only on local
-environments**. It is versioned (the team shares the fixtures, each unit MR
-brings its own) and never delivered. The foundations MR creates it with its
+Demo content lives in a custom module, `<project>_demo`, that exists **only on
+local environments**. The starter's `gm_*` modules stay as shipped: the demo
+module carries the project's prefix (e.g. `acme_demo`). Below it is written
+`project_demo` / `ProjectDemo`: replace `project` with that prefix.
+
+It is versioned (the team shares the fixtures, each unit MR brings its own)
+and never delivered. The foundations MR creates it with its
 locks; every later unit adds `fixtures/<unit>.yml` and, when needed, assets.
 
 A module kept out of git (`.gitignore`) is the rejected alternative: fixtures
@@ -20,9 +24,9 @@ All of them ship in the foundations MR. Verify each one there.
    # config/sync/config_split.config_split.dev.yml (excerpt)
    module:
      devel: 0
-     gm_demo: 0
+     project_demo: 0
    complete_list:
-     - 'webform.webform.gm_demo_*'
+     - 'webform.webform.project_demo_*'
    partial_list:
      - minifyhtml.config
      - user.role.anonymous
@@ -30,20 +34,20 @@ All of them ship in the foundations MR. Verify each one there.
    ```
 
    Demo **config entities** (a webform an editor would build) carry the
-   `gm_demo_` id prefix and are listed in `complete_list`, so `make cex`
+   `project_demo_` id prefix and are listed in `complete_list`, so `make cex`
    writes them to `config/dev/`, never to `config/sync`.
 
    `user.role.anonymous` and `user.role.authenticated` are **partial**
    splits (the second for the logged-in demo accounts): the demo permission
    granted to them lands in a patch under `config/dev/`, and the role in
-   `config/sync` stays untouched. Never let a role depend on `gm_demo` in
+   `config/sync` stays untouched. Never let a role depend on `project_demo` in
    `config/sync`: config split would move the whole role out of sync.
 
 2. **Deployment.** Excluded from the rsync upload in `deploy.php`, with the
    test tooling that never runs on a server:
 
    ```php
-   '--exclude=/web/modules/custom/gm_demo',
+   '--exclude=/web/modules/custom/project_demo',
    '--exclude=/tests',
    '--exclude=/phpunit.xml',
    '--exclude=/playwright.config.ts',
@@ -53,36 +57,36 @@ All of them ship in the foundations MR. Verify each one there.
    `APP_ENV=local` (targets below).
 
 4. **Drush.** The commands themselves refuse when `APP_ENV` is not `local`:
-   a direct `drush gm-demo:generate` on a server fails too.
+   a direct `drush project-demo:generate` on a server fails too.
 
 Proof, in the foundations MR, after `make cim` and `make cex`:
 
 ```bash
-grep -rn gm_demo config/sync && echo "LEAK" || echo "sync clean"
+grep -rn project_demo config/sync && echo "LEAK" || echo "sync clean"
 git diff --stat config/sync
-make drush c='pm:list --status=enabled --filter=gm_demo'
+make drush c='pm:list --status=enabled --filter=project_demo'
 ```
 
 ## Layout
 
 ```
-web/modules/custom/gm_demo/
-├── gm_demo.info.yml
-├── gm_demo.permissions.yml
-├── gm_demo.routing.yml
-├── gm_demo.services.yml
-├── gm_demo.module
+web/modules/custom/project_demo/
+├── project_demo.info.yml
+├── project_demo.permissions.yml
+├── project_demo.routing.yml
+├── project_demo.services.yml
 ├── assets/                  # placeholders: landscape-1600x900.jpg, portrait-900x1200.jpg, square-1000.jpg, wide-2400x800.jpg, logo.svg, pictogram.svg, document.pdf, audio.mp3
 ├── fixtures/                # one file per unit: foundations.yml, paragraph-faq.yml…
 │   └── sites/<site>/        # multisite: entities of one site only (palette, menus), merged into the unit
 ├── src/
 │   ├── DemoGenerator.php
 │   ├── Controller/StyleguideController.php
-│   └── Drush/Commands/GmDemoCommands.php
+│   ├── Hook/ProjectDemoHooks.php
+│   └── Drush/Commands/ProjectDemoCommands.php
 ├── templates/
-│   ├── gm-demo-styleguide.html.twig
-│   └── gm-demo-index.html.twig
-└── tests/src/Kernel/DemoGeneratorTest.php
+│   ├── project-demo-styleguide.html.twig
+│   └── project-demo-index.html.twig
+└── tests/src/Unit/DemoGeneratorTest.php
 ```
 
 ## Fixture format
@@ -136,7 +140,7 @@ Rules:
   as `@<type>:<key>` (`@term:themes.energy`). Never an entity id.
 - `type`: `term`, `media`, `file`, `node`, `user`, `menu`, `block`, or any
   entity type id (`webform`). `bundle` maps to the entity type's bundle key.
-  A config entity gives its `id` in `values`, prefixed `gm_demo_`.
+  A config entity gives its `id` in `values`, prefixed `project_demo_`.
 - Multisite: `fixtures/sites/<site>/<unit>.yml` adds the entities of one site
   (its palette terms, its menus) to the shared unit; the site is the one
   Drush runs on (`make demo SITE=<site>`).
@@ -162,12 +166,12 @@ APP_ENV := $(shell sh -c "grep -E '^APP_ENV=' .env 2>/dev/null | tail -n1 | cut 
 
 demo: ## Génère le contenu de démo, local uniquement (usage: make demo [unit=<id>])
 	@[ "$(APP_ENV)" = "local" ] || { echo "Refused: APP_ENV=$(APP_ENV), demo content is local only."; exit 1; }
-	$(DRUSH) gm-demo:generate $(unit)
+	$(DRUSH) project-demo:generate $(unit)
 	$(DRUSH) cr
 
 demo-purge: ## Supprime le contenu de démo, local uniquement (usage: make demo-purge [unit=<id>])
 	@[ "$(APP_ENV)" = "local" ] || { echo "Refused: APP_ENV=$(APP_ENV), demo content is local only."; exit 1; }
-	$(DRUSH) gm-demo:purge $(unit)
+	$(DRUSH) project-demo:purge $(unit)
 	$(DRUSH) cr
 ```
 
@@ -176,7 +180,7 @@ Add both names to `.PHONY`. In a multisite, `$(DRUSH)` already carries
 
 ## Module files
 
-`gm_demo.info.yml`:
+`project_demo.info.yml`:
 
 ```yaml
 name: 'GM Demo'
@@ -192,64 +196,72 @@ dependencies:
   - paragraphs:paragraphs
 ```
 
-`gm_demo.permissions.yml`:
+`project_demo.permissions.yml`:
 
 ```yaml
-access gm_demo pages:
+access project_demo pages:
   title: 'Access the style guide and the demo index'
   restrict access: false
 ```
 
-`gm_demo.routing.yml`:
+`project_demo.routing.yml`:
 
 ```yaml
-gm_demo.styleguide:
+project_demo.styleguide:
   path: '/styleguide'
   defaults:
-    _controller: '\Drupal\gm_demo\Controller\StyleguideController::styleguide'
+    _controller: '\Drupal\project_demo\Controller\StyleguideController::styleguide'
     _title: 'Style guide'
   requirements:
-    _permission: 'access gm_demo pages'
+    _permission: 'access project_demo pages'
 
-gm_demo.index:
+project_demo.index:
   path: '/styleguide/demo'
   defaults:
-    _controller: '\Drupal\gm_demo\Controller\StyleguideController::index'
+    _controller: '\Drupal\project_demo\Controller\StyleguideController::index'
     _title: 'Demo content'
   requirements:
-    _permission: 'access gm_demo pages'
+    _permission: 'access project_demo pages'
 ```
 
-`gm_demo.services.yml`:
+`project_demo.services.yml`:
 
 ```yaml
 services:
-  gm_demo.generator:
-    class: Drupal\gm_demo\DemoGenerator
+  project_demo.generator:
+    class: Drupal\project_demo\DemoGenerator
     arguments: ['@entity_type.manager', '@keyvalue', '@file_system', '@extension.list.module', '%site.path%']
-  Drupal\gm_demo\DemoGenerator: '@gm_demo.generator'
+  Drupal\project_demo\DemoGenerator: '@project_demo.generator'
 ```
 
-`gm_demo.module`:
+`src/Hook/ProjectDemoHooks.php` (hooks are `#[Hook]` classes, no `.module`
+file):
 
 ```php
 <?php
 
-/**
- * @file
- * Local-only demo content and style guide.
- */
-
 declare(strict_types=1);
 
+namespace Drupal\project_demo\Hook;
+
+use Drupal\Core\Hook\Attribute\Hook;
+
 /**
- * Implements hook_theme().
+ * Theme hooks of the local-only demo module.
  */
-function gm_demo_theme(): array {
-  return [
-    'gm_demo_styleguide' => ['variables' => ['tokens' => []]],
-    'gm_demo_index' => ['variables' => ['units' => []]],
-  ];
+final class ProjectDemoHooks {
+
+  /**
+   * Implements hook_theme().
+   */
+  #[Hook('theme')]
+  public function theme(): array {
+    return [
+      'project_demo_styleguide' => ['variables' => ['tokens' => []]],
+      'project_demo_index' => ['variables' => ['units' => []]],
+    ];
+  }
+
 }
 ```
 
@@ -260,7 +272,7 @@ function gm_demo_theme(): array {
 
 declare(strict_types=1);
 
-namespace Drupal\gm_demo;
+namespace Drupal\project_demo;
 
 use Drupal\Component\Serialization\Yaml;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
@@ -297,7 +309,7 @@ final class DemoGenerator {
     private readonly ModuleExtensionList $moduleList,
     private readonly string $sitePath,
   ) {
-    $this->registry = $keyValueFactory->get('gm_demo.registry');
+    $this->registry = $keyValueFactory->get('project_demo.registry');
   }
 
   /**
@@ -481,7 +493,7 @@ final class DemoGenerator {
   }
 
   private function mediaSource(string $unit, array $item): array {
-    $directory = 'public://gm_demo';
+    $directory = 'public://project_demo';
     $this->fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY);
     $uri = $this->fileSystem->copy($this->path($item['file']), $directory . '/' . basename($item['file']), FileExists::Replace);
 
@@ -510,22 +522,22 @@ final class DemoGenerator {
   }
 
   private function path(string $relative): string {
-    return DRUPAL_ROOT . '/' . $this->moduleList->getPath('gm_demo') . '/' . $relative;
+    return DRUPAL_ROOT . '/' . $this->moduleList->getPath('project_demo') . '/' . $relative;
   }
 
 }
 ```
 
-`src/Drush/Commands/GmDemoCommands.php`:
+`src/Drush/Commands/ProjectDemoCommands.php`:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-namespace Drupal\gm_demo\Drush\Commands;
+namespace Drupal\project_demo\Drush\Commands;
 
-use Drupal\gm_demo\DemoGenerator;
+use Drupal\project_demo\DemoGenerator;
 use Drush\Attributes as CLI;
 use Drush\Commands\AutowireTrait;
 use Drush\Commands\DrushCommands;
@@ -533,7 +545,7 @@ use Drush\Commands\DrushCommands;
 /**
  * Drush commands for the local demo content.
  */
-final class GmDemoCommands extends DrushCommands {
+final class ProjectDemoCommands extends DrushCommands {
 
   use AutowireTrait;
 
@@ -546,7 +558,7 @@ final class GmDemoCommands extends DrushCommands {
   /**
    * Creates or updates the demo content.
    */
-  #[CLI\Command(name: 'gm-demo:generate')]
+  #[CLI\Command(name: 'project-demo:generate')]
   #[CLI\Argument(name: 'unit', description: 'Unit id; every unit, dependencies first, when omitted.')]
   public function generate(?string $unit = NULL): void {
     $this->assertLocal();
@@ -558,7 +570,7 @@ final class GmDemoCommands extends DrushCommands {
   /**
    * Deletes the demo content, and only it.
    */
-  #[CLI\Command(name: 'gm-demo:purge')]
+  #[CLI\Command(name: 'project-demo:purge')]
   #[CLI\Argument(name: 'unit', description: 'Unit id; every unit, dependents first, when omitted.')]
   public function purge(?string $unit = NULL): void {
     $this->assertLocal();
@@ -588,13 +600,13 @@ dangle until they are regenerated. `make demo-purge` without argument then
 
 declare(strict_types=1);
 
-namespace Drupal\gm_demo\Controller;
+namespace Drupal\project_demo\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Extension\ThemeExtensionList;
 use Drupal\Core\Template\Attribute;
-use Drupal\gm_demo\DemoGenerator;
-use Drupal\gm_demo\Form\StyleguideForm;
+use Drupal\project_demo\DemoGenerator;
+use Drupal\project_demo\Form\StyleguideForm;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -616,7 +628,7 @@ final class StyleguideController extends ControllerBase {
   ) {}
 
   public static function create(ContainerInterface $container): static {
-    return new static($container->get('gm_demo.generator'), $container->get('extension.list.theme'));
+    return new static($container->get('project_demo.generator'), $container->get('extension.list.theme'));
   }
 
   /**
@@ -624,7 +636,7 @@ final class StyleguideController extends ControllerBase {
    */
   public function styleguide(): array {
     return [
-      '#theme' => 'gm_demo_styleguide',
+      '#theme' => 'project_demo_styleguide',
       '#tokens' => $this->tokens(),
       '#pagers' => [$this->pager(1, 1, 5, 12), $this->pager(6, 4, 8, 12), $this->pager(12, 8, 12, 12)],
       '#form' => $this->formBuilder()->getForm(StyleguideForm::class),
@@ -645,7 +657,7 @@ final class StyleguideController extends ControllerBase {
         }
       }
     }
-    return ['#theme' => 'gm_demo_index', '#units' => $units, '#cache' => ['max-age' => 0]];
+    return ['#theme' => 'project_demo_index', '#units' => $units, '#cache' => ['max-age' => 0]];
   }
 
   /**
@@ -718,7 +730,7 @@ disabled). The error state needs no submit — set it on the element:
   }
 ```
 
-`templates/gm-demo-styleguide.html.twig` renders, section by section: colour
+`templates/project-demo-styleguide.html.twig` renders, section by section: colour
 swatches (name, value, contrast against white and the main text colour),
 typography (each family, weight, size and line height, headings `h1`–`h6` and
 the decoupled heading styles), spacing, containers and grid, radii, shadows,
@@ -751,31 +763,32 @@ templates:
   (`@frontend/base/system/status-messages.html.twig` with a `message_list`),
   not by triggering them. The pager variables come from the controller.
 - Keep the template's own layout classes few, and add
-  `@source "../../../../../modules/custom/gm_demo/templates";` to the theme's
+  `@source "../../../../../modules/custom/project_demo/templates";` to the theme's
   `tailwind.css` so they compile.
 
-`templates/gm-demo-index.html.twig` lists the units in dependency order, each
+`templates/project-demo-index.html.twig` lists the units in dependency order, each
 with its demo pages. It is the entry point of the UAT and of the captures.
 
-## Kernel test of the generator
+## Unit test of the generator
 
-`tests/src/Kernel/DemoGeneratorTest.php` proves the two promises: generation is
-idempotent, purge deletes exactly what was created and nothing typed by hand.
-Use a minimal fixture written to a temporary module path, or the
-`foundations.yml` fixture when it only needs core entity types.
+`tests/src/Unit/DemoGeneratorTest.php` proves the two promises without a
+database: generation is idempotent, purge deletes exactly what was created
+and nothing typed by hand. Mock `EntityTypeManagerInterface::getStorage()`
+with an in-memory storage per entity type (an array keyed by id, `create`,
+`load`, `loadByProperties`, `delete`), pass a `KeyValueMemoryFactory` for the
+registry, and run the real fixtures of the module (dependency order, every
+key unique, every referenced asset present).
 
 ```php
 public function testGenerateIsIdempotentAndPurgeIsExact(): void {
-  $manual = Node::create(['type' => 'page', 'title' => 'Typed by hand']);
-  $manual->save();
+  $this->store['node'][99] = $this->entity('node', 99, ['title' => 'Typed by hand']);
 
   $this->generator->generate('foundations');
-  $count = $this->countNodes();
+  $count = count($this->store['node']);
   $this->generator->generate('foundations');
-  $this->assertSame($count, $this->countNodes());
+  $this->assertCount($count, $this->store['node']);
 
   $this->generator->purge('foundations');
-  $this->assertSame(1, $this->countNodes());
-  $this->assertNotNull(Node::load($manual->id()));
+  $this->assertSame([99], array_keys($this->store['node']));
 }
 ```

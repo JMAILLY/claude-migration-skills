@@ -7,10 +7,10 @@ description: >
   spacing, grid, breakpoints, radii, shadows, transitions), base styles,
   reusable Twig components in every state (buttons, form fields, breadcrumb,
   pager, Drupal messages, tabs, tags, SVG icon sprite), CKEditor content
-  styles — plus the local-only gm_demo module (fixtures, Drush generate/purge,
+  styles — plus the local-only <project>_demo module (fixtures, Drush generate/purge,
   /styleguide and /styleguide/demo, three locks against deployment) and the
   test tooling (phpunit.xml, Playwright service, axe, visual regression, make
-  test targets, PHPUnit in CI). One branch build/foundations, one Draft MR,
+  test targets, PHPUnit unit tests with coverage in CI). One branch build/foundations, one Draft MR,
   then the unit loop's verification, RGAA, review and delivery steps. Use
   when the drupal-build orchestrator routes here. IMPORTANT: nothing in the
   style guide may be left out; tokens only, no arbitrary values; all
@@ -162,7 +162,7 @@ so the editor shows what the front renders.
 feat(build): base components and editor styles
 ```
 
-## Step 4 — `gm_demo` and the style guide (commit 3)
+## Step 4 — `<project>_demo` and the style guide (commit 3)
 
 Create the module exactly as `../drupal-build/references/demo-content.md`
 describes it, **with its locks**: dev split (`module` + partial
@@ -178,8 +178,10 @@ demo accounts), `deploy.php` exclusions, Make targets that refuse outside
   a basic page whose WYSIWYG text uses every editor style.
 - Run the lock proofs listed in the reference and keep their output for the MR.
 
-Backend PHP follows Step 6 of `drupal-build-unit` (`/gm:drupal`, `Gm*`
-classes, services, `make cex`).
+The starter's `gm_*` modules stay as shipped: project code goes to a
+`<project>_site` module, created here if it does not exist yet, the demo to
+`<project>_demo`. Backend PHP follows Step 6 of `drupal-build-unit`
+(`/gm:drupal`, `Gm*` classes, services, `make cex`).
 
 ```
 feat(build): local-only demo module and style guide
@@ -191,12 +193,12 @@ Exactly as `../drupal-build/references/testing.md` describes it:
 `phpunit.xml`, the `playwright` Compose service (profile `e2e`, pinned
 version, host resolver rule), `playwright.config.ts` with one project per
 breakpoint, `tests/e2e/helpers.ts`, the Make targets (`test`, `test-e2e`,
-`test-e2e-update`, `test-all`, `screenshots`), the PHPUnit CI job — only if
-the pipeline runs on MRs or on the integration branch (check
-`.gitlab-ci.yml` rules first; when it runs on release branches only, record
-the choice in `decisions.md` and skip it). First tests:
+`test-e2e-update`, `test-all`, `test-coverage`, `screenshots`), the
+PHPUnit CI job with coverage on merge requests. Unit tests only, no Kernel
+or Functional test. First tests:
 
-- Kernel: `DemoGeneratorTest` (idempotent generation, exact purge).
+- Unit: `DemoGeneratorTest` (idempotent generation, exact purge, entity
+  storage mocked in memory).
 - E2E: `tests/e2e/foundations.spec.ts` — `/styleguide` and `/styleguide/demo`
   return 200 without console error, axe clean, keyboard focus visible on
   every interactive component, the visual regression spec ready with
@@ -215,7 +217,7 @@ build(test): phpunit, playwright, axe and visual regression tooling
 Following `../drupal-build/references/multisite.md`: the Makefile gets
 `SITE` / `SITES`, `--uri` on Drush and the `-all` targets; `sites.php` and one
 settings directory per site; `config_ignore` with the per-site config decided
-in the intake; `gm_demo` and the tests run on every site. **Every declared
+in the intake; `<project>_demo` and the tests run on every site. **Every declared
 site is installed** (database created, `site:install` or import): a test
 site that was declared but never installed answers 500. Its own commit:
 
@@ -245,13 +247,12 @@ add:
 
 - the token table and the contrast report (failing pairs and the human's
   decision);
-- the lock proofs (`grep gm_demo config/sync` empty, module enabled locally
+- the lock proofs (`grep <project>_demo config/sync` empty, module enabled locally
   only);
 - the test tooling summary and the first `make test-all` output.
 
 Then update `state.md` (`foundations` → `review`, MR number) and end as the
-`drupal-build` orchestrator says. The `/gm:archi-c4` milestone comes after
-the merge, in its own conversation.
+`drupal-build` orchestrator says.
 
 ## Definition of done
 
@@ -261,7 +262,7 @@ the merge, in its own conversation.
 - [ ] Every component shows every state on `/styleguide`; focus visible
       everywhere.
 - [ ] Contrast report in the MR; no silent colour change.
-- [ ] `gm_demo` absent from `config/sync`, excluded from the deploy upload,
+- [ ] `<project>_demo` absent from `config/sync`, excluded from the deploy upload,
       refused by Make and Drush outside `local`.
 - [ ] `make test-all` green; references generated in the container, after
       acceptance only.

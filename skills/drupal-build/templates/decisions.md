@@ -17,5 +17,5 @@ Consequence: every unit tests and captures the three widths.
 
 ## D-004 — E2E and visual tests stay local
 Source: test strategy, phase 1.
-Decision: PHPUnit (unit + kernel) runs in CI; Playwright, axe and visual regression run locally in the `playwright` container.
+Decision: PHPUnit (unit tests only, coverage on merge requests) runs in CI; Playwright, axe and visual regression run locally in the `playwright` container.
 Consequence: each MR reports its `make test-all` result; reference captures are regenerated only in that container.

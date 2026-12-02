@@ -159,8 +159,8 @@ travel as CSS custom properties.
   terms (separate databases), so each site gets its own colours from the
   same theme. Creating the defaults on the servers follows the intake
   decision: an idempotent deploy hook that runs only when the vocabulary is
-  empty, or entry by the client. Locally, the `gm_demo` fixture creates them.
-- A `hook_page_attachments` (in `gm_site`, logic in a service) prints one
+  empty, or entry by the client. Locally, the `<project>_demo` fixture creates them.
+- A `hook_page_attachments` (in `<project>_site`, logic in a service) prints one
   inline `<style>` in the head:
 
   ```css

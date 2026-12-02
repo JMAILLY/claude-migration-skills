@@ -9,7 +9,7 @@ Unit id `footer`, branch `build/footer`. Depends on `foundations`.
   the accessibility statement link is mandatory in France, « Accessibilité :
   non/partiellement/totalement conforme »), plan du site if the CDC asks.
 - **Contact details**: address, phone (`tel:` link), email — editable in the
-  back office (block content or `gm_site` settings), never in the template.
+  back office (block content or `<project>_site` settings), never in the template.
 - **Social networks**: links with accessible names (« LinkedIn — nouvelle
   fenêtre » when `target="_blank"`), icons from the sprite.
 - **Logos / partners** if drawn, with alt text or hidden when decorative;
