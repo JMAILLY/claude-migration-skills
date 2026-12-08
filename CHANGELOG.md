@@ -15,6 +15,10 @@ What each bump means for a **skill pack**:
 
 ## [Unreleased]
 
+## [2.5.0] — 2026-12-08
+
+`drupal-rgaa` aligned with the agency quality checklist.
+
 ### Changed
 
 - `drupal-rgaa`: aligned with the agency quality checklist (« Checklist
@@ -565,7 +569,9 @@ that are Dockerized and driven by a `Makefile`.
 - **`sass-migrator`** (any stack) — migration off deprecated Dart Sass syntax
   with a harness that proves the compiled CSS is byte-identical.
 
-[Unreleased]: https://github.com/JMAILLY/claude-migration-skills/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/JMAILLY/claude-migration-skills/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/JMAILLY/claude-migration-skills/compare/v2.4.0...v2.5.0
+[2.4.0]: https://github.com/JMAILLY/claude-migration-skills/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/JMAILLY/claude-migration-skills/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/JMAILLY/claude-migration-skills/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/JMAILLY/claude-migration-skills/compare/v2.1.0...v2.1.1
