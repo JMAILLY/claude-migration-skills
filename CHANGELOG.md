@@ -15,6 +15,17 @@ What each bump means for a **skill pack**:
 
 ## [Unreleased]
 
+### Changed
+
+- `drupal-rgaa`: aligned with the agency quality checklist (« Checklist
+  qualité GM v2 », rows tagged Drupal): one table per sub-category maps each
+  CQ row to its RGAA 4.1.2 criteria and its test; states to check (open
+  disclosures, modals, form errors, AJAX, after consent); console probes and
+  code greps from the fiches; Drupal pitfalls; zero axe violation outside
+  contrast; content and screen reader points listed for a human instead of
+  judged. The call contract is unchanged (CQ ref added in the criterion
+  cell, « À valider par un humain » list appended).
+
 ## [2.4.0] — 2026-12-02
 
 Field feedback from the unit loop (media, paragraph blocks, review threads).
